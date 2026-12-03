@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CopyCheck</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <span class="tag">Assignment Similarity Detector</span>
+    <h1>CopyCheck</h1>
+    <p>Find unusually alike submissions. You make the final decision.</p>
+  </header>
+  <main>
+    <section class="card">
+      <label class="drop">
+        <strong>Choose a submissions folder</strong>
+        <span id="chosen">No folder selected</span>
+        <input type="file" id="folder" webkitdirectory multiple>
+      </label>
+      <label for="question">Assignment question (optional, ignored while matching)</label>
+      <textarea id="question" rows="3" placeholder="Paste the question or starter text here"></textarea>
+      <div class="buttons">
+        <button id="run">Analyze folder</button>
+        <button id="sample" class="secondary">Try sample files</button>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+
+    <div id="results" hidden>
+      <section class="stats" id="stats"></section>
+      <section class="card">
+        <h2>Ranked pairs</h2>
+        <p class="hint">Click a highlighted pair to compare the text.</p>
+        <div id="pairs"></div>
+      </section>
+      <section class="card" id="viewer" hidden>
+        <h2>Matching passages</h2>
+        <div class="columns">
+          <article><h3 id="nameA"></h3><pre id="textA"></pre></article>
+          <article><h3 id="nameB"></h3><pre id="textB"></pre></article>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Files not scored</h2>
+        <ul id="skipped"></ul>
+      </section>
+    </div>
+  </main>
+  <script src="/script.js"></script>
+</body>
+</html>

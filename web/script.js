@@ -32,6 +32,7 @@ async function analyze(useSample) {
       })));
     }
     const response = await fetch("/analyze", { method: "POST", body: JSON.stringify(body) });
+    if (response.status === 413) throw new Error("These files are too large for the online version. Try fewer or smaller files.");
     const data = await response.json();
     if (data.error) throw new Error(data.error);
     show(data);

@@ -9,10 +9,13 @@ from pathlib import Path
 CHUNK = 5        # number of words in a row that counts as a match
 MIN_WORDS = 30   # files with fewer words are not scored
 TOP = 30         # how many pairs get highlighted text
-TYPES = {".txt", ".md", ".py", ".java", ".c", ".cpp", ".js", ".docx"}
+TYPES = {".txt", ".md", ".py", ".java", ".c", ".cpp", ".js", ".docx", ".pdf"}
 
 
 def read_file(path):
+    if path.suffix.lower() == ".pdf":
+        from pypdf import PdfReader             # installed from requirements.txt
+        return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
     if path.suffix.lower() == ".docx":          # a .docx is a zip with XML inside
         with zipfile.ZipFile(path) as z:
             xml = z.read("word/document.xml").decode("utf-8")
@@ -51,6 +54,9 @@ def load(folder, template, size=CHUNK, min_words=MIN_WORDS):
             continue
         try:
             text = read_file(path)
+        except ModuleNotFoundError:
+            skipped.append((name, "PDF reader missing, run: pip install pypdf"))
+            continue
         except Exception as e:
             skipped.append((name, f"could not be read ({type(e).__name__})"))
             continue
@@ -58,7 +64,9 @@ def load(folder, template, size=CHUNK, min_words=MIN_WORDS):
         all_chunks = chunks(words, size)
         # words copied from the assignment question should not count
         usable = len(words) - len(matched_positions(all_chunks, template, size))
-        if not words:
+        if not words and path.suffix.lower() == ".pdf":
+            skipped.append((name, "no readable text (scanned or blank PDF), check by hand"))
+        elif not words:
             skipped.append((name, "empty file"))
         elif usable < min_words:
             skipped.append((name, f"too short to judge ({usable} usable words)"))

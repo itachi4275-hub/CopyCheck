@@ -21,6 +21,14 @@
       </label>
       <label for="question">Assignment question (optional, ignored while matching)</label>
       <textarea id="question" rows="3" placeholder="Paste the question or starter text here"></textarea>
+      <div class="sliders">
+        <label>Words in a row to count as a match: <b id="sizeValue">5</b>
+          <input type="range" id="size" min="3" max="10" value="5">
+          <small>Lower is stricter on students and finds more, including common phrases.</small></label>
+        <label>Minimum words needed to score a file: <b id="minValue">30</b>
+          <input type="range" id="minWords" min="10" max="100" step="5" value="30">
+          <small>Higher skips more short files.</small></label>
+      </div>
       <div class="buttons">
         <button id="run">Analyze folder</button>
         <button id="sample" class="secondary">Try sample files</button>
@@ -30,6 +38,18 @@
 
     <div id="results" hidden>
       <section class="stats" id="stats"></section>
+      <section class="card">
+        <h2>Similarity heatmap</h2>
+        <p class="hint" id="mapHint">Stronger colour means more alike. Click one to see the text.</p>
+        <div class="scroll"><table id="heatmap"></table></div>
+      </section>
+      <section class="card">
+        <h2>Copy groups</h2>
+        <label class="limit">Link files that are at least <b id="limitValue">30</b>% similar
+          <input type="range" id="limit" min="5" max="90" step="5" value="30"></label>
+        <div id="groups"></div>
+        <p class="hint">A group can be a chain: A matches B and B matches C, even if A and C differ.</p>
+      </section>
       <section class="card">
         <h2>Ranked pairs</h2>
         <p class="hint">Click a highlighted pair to compare the text.</p>

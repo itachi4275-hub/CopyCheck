@@ -8,7 +8,7 @@ from pathlib import Path
 
 CHUNK = 5        # number of words in a row that counts as a match
 MIN_WORDS = 30   # files with fewer words are not scored
-TOP = 10         # how many pairs get highlighted text
+TOP = 30         # how many pairs get highlighted text
 TYPES = {".txt", ".md", ".py", ".java", ".c", ".cpp", ".js", ".docx"}
 
 
@@ -26,21 +26,21 @@ def split_words(text):
     return [(m.group().lower(), m.start(), m.end()) for m in re.finditer(r"\w+", text)]
 
 
-def chunks(words):
+def chunks(words, size=CHUNK):
     w = [x[0] for x in words]
-    return [tuple(w[i:i + CHUNK]) for i in range(len(w) - CHUNK + 1)]
+    return [tuple(w[i:i + size]) for i in range(len(w) - size + 1)]
 
 
-def matched_positions(doc_chunks, shared):
+def matched_positions(doc_chunks, shared, size=CHUNK):
     """Indexes of the words that belong to any shared chunk."""
     found = set()
     for i, c in enumerate(doc_chunks):
         if c in shared:
-            found.update(range(i, i + CHUNK))
+            found.update(range(i, i + size))
     return found
 
 
-def load(folder, template):
+def load(folder, template, size=CHUNK, min_words=MIN_WORDS):
     docs, skipped = [], []
     for path in sorted(Path(folder).rglob("*")):
         if not path.is_file():
@@ -55,23 +55,23 @@ def load(folder, template):
             skipped.append((name, f"could not be read ({type(e).__name__})"))
             continue
         words = split_words(text)
-        all_chunks = chunks(words)
+        all_chunks = chunks(words, size)
         # words copied from the assignment question should not count
-        usable = len(words) - len(matched_positions(all_chunks, template))
+        usable = len(words) - len(matched_positions(all_chunks, template, size))
         if not words:
             skipped.append((name, "empty file"))
-        elif usable < MIN_WORDS:
+        elif usable < min_words:
             skipped.append((name, f"too short to judge ({usable} usable words)"))
         else:
             docs.append({"name": name, "text": text, "words": words, "chunks": all_chunks,
-                         "usable": usable, "set": set(all_chunks) - template})
+                         "usable": usable, "size": size, "set": set(all_chunks) - template})
     return docs, skipped
 
 
 def compare(a, b):
     shared = a["set"] & b["set"]
-    pa = matched_positions(a["chunks"], shared)
-    pb = matched_positions(b["chunks"], shared)
+    pa = matched_positions(a["chunks"], shared, a["size"])
+    pb = matched_positions(b["chunks"], shared, b["size"])
     score = 100 * (len(pa) + len(pb)) / (a["usable"] + b["usable"])
     return {"a": a, "b": b, "pa": pa, "pb": pb, "score": min(score, 100)}
 

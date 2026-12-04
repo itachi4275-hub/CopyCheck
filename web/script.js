@@ -23,7 +23,8 @@ async function analyze(useSample) {
   $("status").textContent = "Analyzing...";
   $("results").hidden = true;
   try {
-    const body = { question: $("question").value, sample: useSample };
+    const body = { question: $("question").value, sample: useSample,
+      size: Number($("size").value), minWords: Number($("minWords").value) };
     if (!useSample) {
       body.files = await Promise.all(files.map(async f => ({
         name: f.webkitRelativePath.split("/").slice(1).join("/") || f.name,
@@ -83,6 +84,11 @@ function show(data) {
   $("skipped").replaceChildren(...data.skipped.map(s => make("li", "", s.name + ": " + s.reason)));
   if (!data.skipped.length) $("skipped").append(make("li", "", "None"));
 
+  current = data;
+  rows = [...$("pairs").querySelectorAll(".pair")];
+  drawHeatmap();
+  drawGroups();
+
   const first = $("pairs").querySelector(".pair:not(:disabled)");
   if (first) first.click();
 }
@@ -99,3 +105,78 @@ function open(pair, row) {
 
 $("run").onclick = () => analyze(false);
 $("sample").onclick = () => analyze(true);
+
+// ---------- heatmap and copy groups ----------
+let current = null;
+let rows = [];
+
+function selectPair(i) {
+  rows[i].click();
+  $("viewer").scrollIntoView({ behavior: "smooth" });
+}
+
+function drawHeatmap() {
+  const pairs = current.pairs;
+  // large classes: show only the 30 files that appear highest in the ranking
+  const ranked = [...new Set(pairs.flatMap(p => [p.a, p.b]))];
+  const names = current.names.length > 30 ? ranked.slice(0, 30) : current.names;
+  $("mapHint").textContent = "Stronger colour means more alike. Click one to see the text." +
+    (current.names.length > 30 ? " Showing 30 of " + current.names.length + " files." : "");
+  const head = make("tr");
+  head.append(make("th"), ...names.map((n, i) => {
+    const th = make("th", "", String(i + 1));
+    th.title = n;
+    return th;
+  }));
+  const body = names.map((rowName, r) => {
+    const tr = make("tr");
+    tr.append(make("th", "file", (r + 1) + ". " + rowName));
+    names.forEach(colName => {
+      const i = pairs.findIndex(p => (p.a === rowName && p.b === colName) || (p.b === rowName && p.a === colName));
+      const td = make("td", "", i < 0 ? "-" : Math.round(pairs[i].score) + "%");
+      if (i >= 0) {
+        td.style.background = "rgba(255, 77, 109, " + (0.08 + 0.92 * pairs[i].score / 100) + ")";
+        td.title = rowName + " & " + colName + ": " + pairs[i].score + "%";
+        if (pairs[i].htmlA) {
+          td.className = "clickable";
+          td.onclick = () => selectPair(i);
+        }
+      }
+      tr.append(td);
+    });
+    return tr;
+  });
+  $("heatmap").replaceChildren(head, ...body);
+}
+
+// files joined by a strong enough pair, directly or through others, form one group
+function findGroups(pairs, limit) {
+  let groups = [];
+  pairs.filter(p => p.score >= limit).forEach(p => {
+    const touching = groups.filter(g => g.has(p.a) || g.has(p.b));
+    const merged = new Set([p.a, p.b]);
+    touching.forEach(g => g.forEach(name => merged.add(name)));
+    groups = groups.filter(g => !touching.includes(g));
+    groups.push(merged);
+  });
+  return groups.sort((x, y) => y.size - x.size);
+}
+
+function drawGroups() {
+  if (!current) return;
+  const groups = findGroups(current.pairs, Number($("limit").value));
+  $("groups").replaceChildren(...groups.map((g, i) => {
+    const box = make("div", "group");
+    box.append(make("b", "", "Group " + (i + 1) + " (" + g.size + " files)"),
+      ...[...g].sort().map(name => make("span", "chip", name)));
+    return box;
+  }));
+  if (!groups.length) $("groups").append(make("p", "", "No groups at this level."));
+}
+
+$("size").oninput = () => $("sizeValue").textContent = $("size").value;
+$("minWords").oninput = () => $("minValue").textContent = $("minWords").value;
+$("limit").oninput = () => {
+  $("limitValue").textContent = $("limit").value;
+  drawGroups();
+};
